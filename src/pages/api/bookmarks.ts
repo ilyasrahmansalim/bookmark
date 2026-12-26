@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
 import localBookmarks from '@/data/bookmarks.json';
 import { getEnv } from '@/lib/env';
-import { getSessionUser } from '@/lib/auth';
 import { fetchBookmarksFromGitHub, saveBookmarksToGitHub } from '@/lib/github';
 import type { BookmarkInput, BookmarkItem } from '@/lib/types';
 
@@ -135,12 +134,8 @@ export const GET: APIRoute = async ({ locals }) => {
   );
 };
 
-export const POST: APIRoute = async ({ request, cookies, locals }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
   const env = getEnv(locals);
-  const user = await getSessionUser(cookies, env);
-  if (!user) {
-    return jsonResponse({ error: 'Unauthorized. Silakan login sebagai admin.' }, 401);
-  }
 
   let body: unknown;
   try {
@@ -195,12 +190,8 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   }
 };
 
-export const PUT: APIRoute = async ({ request, cookies, locals }) => {
+export const PUT: APIRoute = async ({ request, locals }) => {
   const env = getEnv(locals);
-  const user = await getSessionUser(cookies, env);
-  if (!user) {
-    return jsonResponse({ error: 'Unauthorized. Silakan login sebagai admin.' }, 401);
-  }
 
   let body: unknown;
   try {
@@ -265,12 +256,8 @@ export const PUT: APIRoute = async ({ request, cookies, locals }) => {
   }
 };
 
-export const DELETE: APIRoute = async ({ request, cookies, locals }) => {
+export const DELETE: APIRoute = async ({ request, locals }) => {
   const env = getEnv(locals);
-  const user = await getSessionUser(cookies, env);
-  if (!user) {
-    return jsonResponse({ error: 'Unauthorized. Silakan login sebagai admin.' }, 401);
-  }
 
   const url = new URL(request.url);
   let id = url.searchParams.get('id')?.trim() ?? '';

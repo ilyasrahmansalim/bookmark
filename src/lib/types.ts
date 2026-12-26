@@ -43,15 +43,3 @@ export interface AutomeResponse {
   message?: string;
   fetchedAt: string;
 }
-
-export interface SessionUser {
-  email: string;
-  name: string;
-  picture?: string;
-}
-
-export interface SessionPayload {
-  user: SessionUser;
-  exp: number;
-  iat: number;
-}

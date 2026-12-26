@@ -90,9 +90,8 @@ function getHost(rawUrl: string): string {
       </button>
     </div>
 
-    <!-- Admin Action Bar (revealed only after verified Google OAuth session) -->
-    <div id="admin-toolbar" class="hidden items-center gap-2.5 pb-3">
-      <span id="admin-email-label" class="hidden text-xs text-[#697082] md:inline"></span>
+    <!-- Bookmark Action Bar -->
+    <div class="flex items-center gap-2.5 pb-3">
       <button
         id="btn-open-add-modal"
         type="button"
@@ -104,12 +103,6 @@ function getHost(rawUrl: string): string {
         </svg>
         <span>Tambah Bookmark</span>
       </button>
-      <a
-        href="/admin"
-        class="inline-flex h-8 items-center rounded-md border border-[#22252D] bg-[#111215] px-3 text-xs font-medium text-[#C8D0E0] transition-colors hover:border-[#2E3340] hover:text-[#F8FAFF]"
-      >
-        Dashboard
-      </a>
     </div>
   </div>
 
@@ -506,7 +499,7 @@ function getHost(rawUrl: string): string {
 ></script>
 
 <script>
-  import type { AutomeItem, AutomeResponse, BookmarkItem, SessionUser } from '@/lib/types';
+  import type { AutomeItem, AutomeResponse, BookmarkItem } from '@/lib/types';
 
   const initialEl = document.getElementById('initial-bookmarks-data');
   let bookmarks: BookmarkItem[] = initialEl?.textContent ? JSON.parse(initialEl.textContent) : [];
@@ -516,7 +509,6 @@ function getHost(rawUrl: string): string {
   let searchQuery = '';
   let automeQuery = '';
   let viewMode: 'grid' | 'list' = 'grid';
-  let currentUser: SessionUser | null = null;
 
   const statusBanner = document.getElementById('status-banner');
   const statusBannerText = document.getElementById('status-banner-text');
@@ -528,10 +520,6 @@ function getHost(rawUrl: string): string {
   const searchInput = document.getElementById('bookmark-search') as HTMLInputElement | null;
   const viewGridBtn = document.getElementById('view-grid-btn');
   const viewListBtn = document.getElementById('view-list-btn');
-
-  const adminToolbar = document.getElementById('admin-toolbar');
-  const adminEmailLabel = document.getElementById('admin-email-label');
-  const headerAuthSlot = document.getElementById('header-auth-slot');
   const btnOpenAddModal = document.getElementById('btn-open-add-modal');
 
   const modal = document.getElementById('bookmark-modal') as HTMLDialogElement | null;
@@ -591,21 +579,6 @@ function getHost(rawUrl: string): string {
     statusBanner?.classList.add('hidden');
     statusBanner?.classList.remove('flex');
   });
-
-  // Check URL auth_error feedback
-  const urlParams = new URLSearchParams(window.location.search);
-  const authError = urlParams.get('auth_error');
-  if (authError) {
-    const errorMap: Record<string, string> = {
-      not_configured: 'Google OAuth belum dikonfigurasi. Lengkapi variabel GOOGLE_* dan SESSION_SECRET di .env.',
-      unauthorized: 'Akses ditolak: email Google Anda tidak terdaftar di ADMIN_EMAIL.',
-      cancelled: 'Proses login Google dibatalkan.',
-      invalid_state: 'Sesi OAuth tidak valid atau kedaluwarsa. Silakan coba login kembali.',
-      unverified_email: 'Akun Google Anda belum memverifikasi alamat email.',
-    };
-    showStatus(errorMap[authError] || 'Terjadi kesalahan saat autentikasi Google OAuth.', true);
-    window.history.replaceState({}, '', window.location.pathname + window.location.hash);
-  }
 
   // Tab switching
   function switchTab(tab: 'bookmarks' | 'otomasi'): void {
@@ -738,12 +711,10 @@ function getHost(rawUrl: string): string {
           )
           .join('');
 
-        const adminControls = currentUser
-          ? `<div class="ml-auto flex items-center gap-1.5">
+        const adminControls = `<div class="ml-auto flex items-center gap-1.5">
               <button type="button" data-edit-id="${escapeHtml(item.id)}" class="rounded border border-[#22252D] px-2 py-0.5 text-[11px] text-[#9BA3B5] transition-colors hover:border-[#00A6FB]/60 hover:text-[#00A6FB]">Edit</button>
               <button type="button" data-delete-id="${escapeHtml(item.id)}" class="rounded border border-[#22252D] px-2 py-0.5 text-[11px] text-[#9BA3B5] transition-colors hover:border-red-500/50 hover:text-red-400">Hapus</button>
-            </div>`
-          : '';
+            </div>`;
 
         if (viewMode === 'list') {
           return `
@@ -1113,44 +1084,10 @@ function getHost(rawUrl: string): string {
     void loadAutome(true);
   });
 
-  // Hydrate Auth + Live Bookmarks from GitHub
-  async function hydrateSessionAndData(): Promise<void> {
+  // Hydrate Live Bookmarks from GitHub
+  async function hydrateBookmarks(): Promise<void> {
     try {
-      const [authRes, bmRes] = await Promise.all([
-        fetch('/api/auth/me'),
-        fetch('/api/bookmarks'),
-      ]);
-
-      if (authRes.ok) {
-        const authData = (await authRes.json()) as {
-          authenticated: boolean;
-          user: SessionUser | null;
-        };
-        currentUser = authData.authenticated ? authData.user : null;
-
-        if (currentUser) {
-          adminToolbar?.classList.remove('hidden');
-          adminToolbar?.classList.add('flex');
-          if (adminEmailLabel) adminEmailLabel.textContent = currentUser.email;
-
-          if (headerAuthSlot) {
-            headerAuthSlot.innerHTML = `
-              <a href="/admin" class="inline-flex h-8 items-center gap-2 rounded-md border border-[#22252D] bg-[#111215] px-2.5 text-xs font-medium text-[#F8FAFF] transition-colors hover:border-[#00A6FB]/60">
-                <span class="h-1.5 w-1.5 rounded-full bg-[#00A6FB]"></span>
-                <span class="max-w-[110px] truncate">${escapeHtml(currentUser.name)}</span>
-              </a>
-              <button id="header-logout-btn" type="button" class="inline-flex h-8 items-center rounded-md border border-[#22252D] px-2.5 text-xs text-[#9BA3B5] transition-colors hover:border-[#2E3340] hover:text-[#F8FAFF]">
-                Keluar
-              </button>
-            `;
-            document.getElementById('header-logout-btn')?.addEventListener('click', async () => {
-              await fetch('/api/auth/logout', { method: 'POST' });
-              window.location.reload();
-            });
-          }
-        }
-      }
-
+      const bmRes = await fetch('/api/bookmarks');
       if (bmRes.ok) {
         const bmData = (await bmRes.json()) as { items?: BookmarkItem[] };
         if (Array.isArray(bmData.items) && bmData.items.length > 0) {
@@ -1166,5 +1103,5 @@ function getHost(rawUrl: string): string {
   }
 
   renderTagFilters();
-  void hydrateSessionAndData();
+  void hydrateBookmarks();
 </script>
