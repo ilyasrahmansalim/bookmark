@@ -1,0 +1,1170 @@
+---
+import type { BookmarkItem } from '@/lib/types';
+
+interface Props {
+  initialBookmarks: BookmarkItem[];
+}
+
+const { initialBookmarks } = Astro.props;
+
+const allTags = Array.from(
+  new Set(initialBookmarks.flatMap((item) => item.tags))
+).sort((a, b) => a.localeCompare(b));
+
+function getHost(rawUrl: string): string {
+  try {
+    return new URL(rawUrl).hostname.replace(/^www\./, '');
+  } catch {
+    return rawUrl;
+  }
+}
+---
+
+<main id="koleksi" class="mx-auto max-w-5xl px-5 pt-12 sm:px-8 sm:pt-16">
+  <!-- Auth / Status Notice Banner (hidden unless needed) -->
+  <div
+    id="status-banner"
+    class="mb-8 hidden items-center justify-between gap-4 rounded-lg border border-[#22252D] bg-[#111215] px-4 py-3 text-sm"
+    role="status"
+  >
+    <p id="status-banner-text" class="text-[#C8D0E0]"></p>
+    <button
+      id="status-banner-close"
+      type="button"
+      class="text-xs text-[#697082] transition-colors hover:text-[#F8FAFF]"
+      aria-label="Tutup notifikasi"
+    >
+      Tutup
+    </button>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="flex flex-col gap-4 border-b border-[#22252D] sm:flex-row sm:items-end sm:justify-between">
+    <div role="tablist" aria-label="Kategori koleksi" class="flex items-center gap-6">
+      <button
+        id="tab-btn-bookmarks"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-bookmarks"
+        data-tab-trigger="bookmarks"
+        class="relative pb-3.5 text-sm font-semibold text-[#F8FAFF] transition-colors"
+      >
+        <span class="flex items-center gap-2">
+          <span>Web Bookmarks</span>
+          <span
+            id="bookmarks-count-badge"
+            class="rounded border border-[#22252D] bg-[#111215] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#9BA3B5] tabular-nums"
+          >
+            {initialBookmarks.length}
+          </span>
+        </span>
+        <span
+          data-tab-indicator
+          class="absolute inset-x-0 -bottom-px h-[2px] bg-[#00A6FB]"
+        ></span>
+      </button>
+
+      <button
+        id="tab-btn-otomasi"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-otomasi"
+        data-tab-trigger="otomasi"
+        class="relative pb-3.5 text-sm font-medium text-[#9BA3B5] transition-colors hover:text-[#F8FAFF]"
+      >
+        <span class="flex items-center gap-2">
+          <span>Otomasi</span>
+          <span
+            id="otomasi-count-badge"
+            class="rounded border border-[#22252D] bg-[#111215] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#697082] tabular-nums"
+          >
+            autome
+          </span>
+        </span>
+        <span
+          data-tab-indicator
+          class="absolute inset-x-0 -bottom-px hidden h-[2px] bg-[#00A6FB]"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Admin Action Bar (revealed only after verified Google OAuth session) -->
+    <div id="admin-toolbar" class="hidden items-center gap-2.5 pb-3">
+      <span id="admin-email-label" class="hidden text-xs text-[#697082] md:inline"></span>
+      <button
+        id="btn-open-add-modal"
+        type="button"
+        class="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#0047CC] px-3 text-xs font-medium text-[#F8FAFF] transition-colors hover:bg-[#0055EE]"
+      >
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14"></path>
+          <path d="M5 12h14"></path>
+        </svg>
+        <span>Tambah Bookmark</span>
+      </button>
+      <a
+        href="/admin"
+        class="inline-flex h-8 items-center rounded-md border border-[#22252D] bg-[#111215] px-3 text-xs font-medium text-[#C8D0E0] transition-colors hover:border-[#2E3340] hover:text-[#F8FAFF]"
+      >
+        Dashboard
+      </a>
+    </div>
+  </div>
+
+  <!-- TAB 1: WEB BOOKMARKS -->
+  <section
+    id="panel-bookmarks"
+    role="tabpanel"
+    aria-labelledby="tab-btn-bookmarks"
+    class="pt-8"
+  >
+    <div id="bookmarks" class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h2 class="text-lg font-semibold tracking-tight text-[#F8FAFF]">
+          Koleksi Web Bagus Versiku
+        </h2>
+        <p class="mt-1 text-sm text-[#9BA3B5]">
+          Referensi desain, tipografi, alat developer, dan arsitektur web yang layak dipelajari.
+        </p>
+      </div>
+
+      <!-- Search + View Switcher -->
+      <div class="flex items-center gap-2">
+        <label class="relative block flex-1 sm:w-64">
+          <span class="sr-only">Cari bookmark</span>
+          <svg
+            class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#697082]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="bookmark-search"
+            type="search"
+            placeholder="Cari judul, URL, catatan..."
+            class="h-9 w-full rounded-md border border-[#22252D] bg-[#111215] pl-8 pr-3 text-xs text-[#F8FAFF] placeholder:text-[#697082] focus:border-[#00A6FB] focus:outline-none"
+          />
+        </label>
+
+        <div
+          class="inline-flex h-9 items-center rounded-md border border-[#22252D] bg-[#111215] p-0.5"
+          role="group"
+          aria-label="Mode tampilan"
+        >
+          <button
+            id="view-grid-btn"
+            type="button"
+            class="inline-flex h-7 w-7 items-center justify-center rounded text-[#F8FAFF] bg-[#1C1F26] transition-colors"
+            title="Tampilan Grid"
+            aria-label="Tampilan Grid"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+          </button>
+          <button
+            id="view-list-btn"
+            type="button"
+            class="inline-flex h-7 w-7 items-center justify-center rounded text-[#697082] transition-colors hover:text-[#F8FAFF]"
+            title="Tampilan List"
+            aria-label="Tampilan List"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <circle cx="4" cy="6" r="1"></circle>
+              <circle cx="4" cy="12" r="1"></circle>
+              <circle cx="4" cy="18" r="1"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tag Filters -->
+    <div id="bookmark-tag-filters" class="mt-5 flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        data-tag="ALL"
+        class="h-7 rounded-md border border-[#00A6FB]/50 bg-[#0047CC]/20 px-2.5 text-xs font-medium text-[#F8FAFF] transition-colors"
+      >
+        Semua
+      </button>
+      {allTags.map((tag) => (
+        <button
+          type="button"
+          data-tag={tag}
+          class="h-7 rounded-md border border-[#22252D] bg-[#111215] px-2.5 text-xs font-medium text-[#9BA3B5] transition-colors hover:border-[#2E3340] hover:text-[#F8FAFF]"
+        >
+          {tag}
+        </button>
+      ))}
+    </div>
+
+    <!-- Bookmarks Grid / List Container -->
+    <div
+      id="bookmarks-container"
+      class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+    >
+      {initialBookmarks.map((item) => {
+        const host = getHost(item.url);
+        const faviconUrl =
+          item.favicon || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+        return (
+          <article class="group flex flex-col justify-between rounded-lg border border-[#22252D] bg-[#111215] p-5 transition-colors hover:border-[#2E3340] hover:bg-[#14161B]">
+            <div>
+              {item.thumbnail && (
+                <div class="mb-4 overflow-hidden rounded-md border border-[#22252D] bg-[#0A0A0A]">
+                  <img
+                    src={item.thumbnail}
+                    alt={`Preview ${item.title}`}
+                    loading="lazy"
+                    class="h-32 w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
+                  />
+                </div>
+              )}
+
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <img
+                    src={faviconUrl}
+                    alt=""
+                    width="24"
+                    height="24"
+                    loading="lazy"
+                    class="h-6 w-6 shrink-0 rounded border border-[#22252D] bg-[#0A0A0A] p-0.5 object-contain"
+                  />
+                  <div class="min-w-0">
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="block truncate text-sm font-semibold text-[#F8FAFF] transition-colors group-hover:text-[#00A6FB]"
+                    >
+                      {item.title}
+                    </a>
+                    <p class="truncate font-mono text-[11px] text-[#697082]">
+                      {host}
+                    </p>
+                  </div>
+                </div>
+
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Buka ${item.title}`}
+                  class="mt-0.5 shrink-0 text-[#697082] transition-colors hover:text-[#00A6FB]"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7"></path>
+                    <path d="M7 7h10v10"></path>
+                  </svg>
+                </a>
+              </div>
+
+              <p class="mt-3.5 text-[13px] leading-relaxed text-[#9BA3B5]">
+                {item.note}
+              </p>
+            </div>
+
+            <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-[#1C1F26] pt-3.5">
+              {item.tags.map((tag) => (
+                <span class="rounded border border-[#22252D] bg-[#0A0A0A] px-2 py-0.5 text-[11px] font-medium text-[#9BA3B5]">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <div
+      id="bookmarks-empty"
+      class="mt-8 hidden rounded-lg border border-dashed border-[#22252D] bg-[#111215]/50 px-6 py-12 text-center"
+    >
+      <p class="text-sm font-medium text-[#F8FAFF]">Tidak ada bookmark yang cocok.</p>
+      <p class="mt-1 text-xs text-[#9BA3B5]">Coba kata kunci lain atau ubah filter kategori.</p>
+    </div>
+  </section>
+
+  <!-- TAB 2: OTOMASI (REPO AUTOME) -->
+  <section
+    id="panel-otomasi"
+    role="tabpanel"
+    aria-labelledby="tab-btn-otomasi"
+    class="hidden pt-8"
+  >
+    <div id="otomasi" class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-lg font-semibold tracking-tight text-[#F8FAFF]">
+            Sistem &amp; Workflow Otomasi
+          </h2>
+          <a
+            id="autome-repo-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden items-center gap-1 rounded border border-[#22252D] bg-[#111215] px-2 py-0.5 font-mono text-[11px] text-[#00A6FB] transition-colors hover:border-[#00A6FB]/50"
+          >
+            <span id="autome-repo-label">autome</span>
+            <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M7 17 17 7"></path>
+              <path d="M7 7h10v10"></path>
+            </svg>
+          </a>
+        </div>
+        <p id="autome-repo-desc" class="mt-1 text-sm text-[#9BA3B5]">
+          Daftar workflow, skrip, dan dokumentasi yang diambil otomatis dari repositori GitHub <code class="text-[#C8D0E0]">autome</code>.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input
+          id="autome-search"
+          type="search"
+          placeholder="Cari workflow atau skrip..."
+          class="h-9 w-full rounded-md border border-[#22252D] bg-[#111215] px-3 text-xs text-[#F8FAFF] placeholder:text-[#697082] focus:border-[#00A6FB] focus:outline-none sm:w-56"
+        />
+        <button
+          id="autome-refresh-btn"
+          type="button"
+          class="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#22252D] bg-[#111215] px-3 text-xs font-medium text-[#C8D0E0] transition-colors hover:border-[#2E3340] hover:text-[#F8FAFF]"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span>Sinkron</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div id="autome-loading" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="h-36 animate-pulse rounded-lg border border-[#22252D] bg-[#111215]"></div>
+      <div class="h-36 animate-pulse rounded-lg border border-[#22252D] bg-[#111215]"></div>
+      <div class="h-36 animate-pulse rounded-lg border border-[#22252D] bg-[#111215]"></div>
+      <div class="h-36 animate-pulse rounded-lg border border-[#22252D] bg-[#111215]"></div>
+    </div>
+
+    <!-- Autome Cards -->
+    <div id="autome-container" class="mt-6 hidden grid-cols-1 gap-4 sm:grid-cols-2"></div>
+
+    <!-- Autome Empty / Unconfigured State -->
+    <div
+      id="autome-empty"
+      class="mt-6 hidden rounded-lg border border-[#22252D] bg-[#111215] p-8"
+    >
+      <p id="autome-empty-title" class="text-sm font-semibold text-[#F8FAFF]">
+        Repositori otomasi belum terhubung
+      </p>
+      <p id="autome-empty-desc" class="mt-2 max-w-xl text-sm leading-relaxed text-[#9BA3B5]">
+        Konfigurasikan <code class="rounded border border-[#22252D] bg-[#0A0A0A] px-1.5 py-0.5 text-xs text-[#C8D0E0]">GITHUB_REPO_AUTOME</code> dan <code class="rounded border border-[#22252D] bg-[#0A0A0A] px-1.5 py-0.5 text-xs text-[#C8D0E0]">GITHUB_TOKEN</code> di environment variables untuk menampilkan daftar workflow dan skrip secara otomatis.
+      </p>
+    </div>
+  </section>
+</main>
+
+<!-- DaisyUI Modal for Add / Edit Bookmark (Admin Only) -->
+<dialog id="bookmark-modal" class="modal">
+  <div class="modal-box max-w-lg border border-[#22252D] bg-[#111215] p-6 text-[#F8FAFF] shadow-none">
+    <div class="flex items-center justify-between border-b border-[#22252D] pb-4">
+      <div>
+        <h3 id="modal-title" class="text-base font-semibold tracking-tight text-[#F8FAFF]">
+          Tambah Web Bookmark
+        </h3>
+        <p class="mt-0.5 text-xs text-[#9BA3B5]">
+          Perubahan akan langsung di-commit ke repositori GitHub.
+        </p>
+      </div>
+      <button
+        id="modal-close-btn"
+        type="button"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#22252D] text-[#9BA3B5] transition-colors hover:text-[#F8FAFF]"
+        aria-label="Tutup modal"
+      >
+        &times;
+      </button>
+    </div>
+
+    <form id="bookmark-form" class="mt-5 space-y-4">
+      <input id="field-id" type="hidden" />
+
+      <div>
+        <label for="field-title" class="block text-xs font-medium text-[#C8D0E0]">
+          Judul Website
+        </label>
+        <input
+          id="field-title"
+          type="text"
+          required
+          maxlength="120"
+          placeholder="Contoh: Linear"
+          class="mt-1.5 h-10 w-full rounded-md border border-[#22252D] bg-[#0A0A0A] px-3 text-sm text-[#F8FAFF] placeholder:text-[#697082] focus:border-[#00A6FB] focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label for="field-url" class="block text-xs font-medium text-[#C8D0E0]">
+          URL
+        </label>
+        <input
+          id="field-url"
+          type="url"
+          required
+          placeholder="https://example.com"
+          class="mt-1.5 h-10 w-full rounded-md border border-[#22252D] bg-[#0A0A0A] px-3 text-sm text-[#F8FAFF] placeholder:text-[#697082] focus:border-[#00A6FB] focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label for="field-tags" class="block text-xs font-medium text-[#C8D0E0]">
+          Kategori / Tag <span class="font-normal text-[#697082]">(pisahkan dengan koma)</span>
+        </label>
+        <input
+          id="field-tags"
+          type="text"
+          required
+          placeholder="SaaS, Minimal, Typography"
+          class="mt-1.5 h-10 w-full rounded-md border border-[#22252D] bg-[#0A0A0A] px-3 text-sm text-[#F8FAFF] placeholder:text-[#697082] focus:border-[#00A6FB] focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label for="field-thumbnail" class="block text-xs font-medium text-[#C8D0E0]">
+          Thumbnail URL <span class="font-normal text-[#697082]">(opsional)</span>
+        </label>
+        <input
+          id="field-thumbnail"
+          type="url"
+          placeholder="https://..."
+          class="mt-1.5 h-10 w-full rounded-md border border-[#22252D] bg-[#0A0A0A] px-3 text-sm text-[#F8FAFF] placeholder:text-[#697082] focus:border-[#00A6FB] focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label for="field-note" class="block text-xs font-medium text-[#C8D0E0]">
+          Catatan Kurasi
+        </label>
+        <textarea
+          id="field-note"
+          required
+          rows="3"
+          maxlength="500"
+          placeholder="Kenapa website ini menarik atau layak dijadikan referensi?"
+          class="mt-1.5 w-full rounded-md border border-[#22252D] bg-[#0A0A0A] p-3 text-sm text-[#F8FAFF] placeholder:text-[#697082] focus:border-[#00A6FB] focus:outline-none"
+        ></textarea>
+      </div>
+
+      <p id="modal-error" class="hidden text-xs text-red-400"></p>
+
+      <div class="flex items-center justify-end gap-2.5 border-t border-[#22252D] pt-4">
+        <button
+          id="modal-cancel-btn"
+          type="button"
+          class="h-9 rounded-md border border-[#22252D] bg-[#0A0A0A] px-4 text-xs font-medium text-[#C8D0E0] transition-colors hover:text-[#F8FAFF]"
+        >
+          Batal
+        </button>
+        <button
+          id="modal-submit-btn"
+          type="submit"
+          class="h-9 rounded-md bg-[#0047CC] px-4 text-xs font-medium text-[#F8FAFF] transition-colors hover:bg-[#0055EE] disabled:opacity-50"
+        >
+          Commit ke GitHub
+        </button>
+      </div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop bg-black/75">
+    <button>close</button>
+  </form>
+</dialog>
+
+<script
+  id="initial-bookmarks-data"
+  type="application/json"
+  set:html={JSON.stringify(initialBookmarks)}
+></script>
+
+<script>
+  import type { AutomeItem, AutomeResponse, BookmarkItem, SessionUser } from '@/lib/types';
+
+  const initialEl = document.getElementById('initial-bookmarks-data');
+  let bookmarks: BookmarkItem[] = initialEl?.textContent ? JSON.parse(initialEl.textContent) : [];
+  let automeItems: AutomeItem[] = [];
+  let automeLoaded = false;
+  let activeTag = 'ALL';
+  let searchQuery = '';
+  let automeQuery = '';
+  let viewMode: 'grid' | 'list' = 'grid';
+  let currentUser: SessionUser | null = null;
+
+  const statusBanner = document.getElementById('status-banner');
+  const statusBannerText = document.getElementById('status-banner-text');
+  const statusBannerClose = document.getElementById('status-banner-close');
+  const bookmarksContainer = document.getElementById('bookmarks-container');
+  const bookmarksEmpty = document.getElementById('bookmarks-empty');
+  const bookmarksCountBadge = document.getElementById('bookmarks-count-badge');
+  const tagFiltersEl = document.getElementById('bookmark-tag-filters');
+  const searchInput = document.getElementById('bookmark-search') as HTMLInputElement | null;
+  const viewGridBtn = document.getElementById('view-grid-btn');
+  const viewListBtn = document.getElementById('view-list-btn');
+
+  const adminToolbar = document.getElementById('admin-toolbar');
+  const adminEmailLabel = document.getElementById('admin-email-label');
+  const headerAuthSlot = document.getElementById('header-auth-slot');
+  const btnOpenAddModal = document.getElementById('btn-open-add-modal');
+
+  const modal = document.getElementById('bookmark-modal') as HTMLDialogElement | null;
+  const modalTitle = document.getElementById('modal-title');
+  const modalCloseBtn = document.getElementById('modal-close-btn');
+  const modalCancelBtn = document.getElementById('modal-cancel-btn');
+  const modalSubmitBtn = document.getElementById('modal-submit-btn') as HTMLButtonElement | null;
+  const modalError = document.getElementById('modal-error');
+  const form = document.getElementById('bookmark-form') as HTMLFormElement | null;
+  const fieldId = document.getElementById('field-id') as HTMLInputElement | null;
+  const fieldTitle = document.getElementById('field-title') as HTMLInputElement | null;
+  const fieldUrl = document.getElementById('field-url') as HTMLInputElement | null;
+  const fieldTags = document.getElementById('field-tags') as HTMLInputElement | null;
+  const fieldThumbnail = document.getElementById('field-thumbnail') as HTMLInputElement | null;
+  const fieldNote = document.getElementById('field-note') as HTMLTextAreaElement | null;
+
+  const automeLoading = document.getElementById('autome-loading');
+  const automeContainer = document.getElementById('autome-container');
+  const automeEmpty = document.getElementById('autome-empty');
+  const automeEmptyTitle = document.getElementById('autome-empty-title');
+  const automeEmptyDesc = document.getElementById('autome-empty-desc');
+  const automeCountBadge = document.getElementById('otomasi-count-badge');
+  const automeRepoLink = document.getElementById('autome-repo-link') as HTMLAnchorElement | null;
+  const automeRepoLabel = document.getElementById('autome-repo-label');
+  const automeRepoDesc = document.getElementById('autome-repo-desc');
+  const automeSearchInput = document.getElementById('autome-search') as HTMLInputElement | null;
+  const automeRefreshBtn = document.getElementById('autome-refresh-btn');
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getHost(rawUrl: string): string {
+    try {
+      return new URL(rawUrl).hostname.replace(/^www\./, '');
+    } catch {
+      return rawUrl;
+    }
+  }
+
+  function showStatus(message: string, isError = false, commitUrl?: string): void {
+    if (!statusBanner || !statusBannerText) return;
+    statusBanner.classList.remove('hidden', 'border-red-500/40', 'border-[#00A6FB]/40');
+    statusBanner.classList.add('flex', isError ? 'border-red-500/40' : 'border-[#00A6FB]/40');
+    const safeMsg = escapeHtml(message);
+    statusBannerText.innerHTML = commitUrl
+      ? `${safeMsg} <a href="${escapeHtml(commitUrl)}" target="_blank" rel="noopener noreferrer" class="ml-2 text-[#00A6FB] underline underline-offset-4">Lihat commit &rarr;</a>`
+      : safeMsg;
+  }
+
+  statusBannerClose?.addEventListener('click', () => {
+    statusBanner?.classList.add('hidden');
+    statusBanner?.classList.remove('flex');
+  });
+
+  // Check URL auth_error feedback
+  const urlParams = new URLSearchParams(window.location.search);
+  const authError = urlParams.get('auth_error');
+  if (authError) {
+    const errorMap: Record<string, string> = {
+      not_configured: 'Google OAuth belum dikonfigurasi. Lengkapi variabel GOOGLE_* dan SESSION_SECRET di .env.',
+      unauthorized: 'Akses ditolak: email Google Anda tidak terdaftar di ADMIN_EMAIL.',
+      cancelled: 'Proses login Google dibatalkan.',
+      invalid_state: 'Sesi OAuth tidak valid atau kedaluwarsa. Silakan coba login kembali.',
+      unverified_email: 'Akun Google Anda belum memverifikasi alamat email.',
+    };
+    showStatus(errorMap[authError] || 'Terjadi kesalahan saat autentikasi Google OAuth.', true);
+    window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+  }
+
+  // Tab switching
+  function switchTab(tab: 'bookmarks' | 'otomasi'): void {
+    const isBookmarks = tab === 'bookmarks';
+
+    const panelBookmarks = document.getElementById('panel-bookmarks');
+    const panelOtomasi = document.getElementById('panel-otomasi');
+    const btnBookmarks = document.getElementById('tab-btn-bookmarks');
+    const btnOtomasi = document.getElementById('tab-btn-otomasi');
+
+    panelBookmarks?.classList.toggle('hidden', !isBookmarks);
+    panelOtomasi?.classList.toggle('hidden', isBookmarks);
+
+    btnBookmarks?.setAttribute('aria-selected', String(isBookmarks));
+    btnOtomasi?.setAttribute('aria-selected', String(!isBookmarks));
+
+    if (btnBookmarks && btnOtomasi) {
+      btnBookmarks.classList.toggle('text-[#F8FAFF]', isBookmarks);
+      btnBookmarks.classList.toggle('font-semibold', isBookmarks);
+      btnBookmarks.classList.toggle('text-[#9BA3B5]', !isBookmarks);
+      btnBookmarks.querySelector('[data-tab-indicator]')?.classList.toggle('hidden', !isBookmarks);
+
+      btnOtomasi.classList.toggle('text-[#F8FAFF]', !isBookmarks);
+      btnOtomasi.classList.toggle('font-semibold', !isBookmarks);
+      btnOtomasi.classList.toggle('text-[#9BA3B5]', isBookmarks);
+      btnOtomasi.querySelector('[data-tab-indicator]')?.classList.toggle('hidden', isBookmarks);
+    }
+
+    if (!isBookmarks && !automeLoaded) {
+      void loadAutome(false);
+    }
+  }
+
+  document.querySelectorAll('[data-tab-trigger]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const target = el.getAttribute('data-tab-trigger');
+      if (target === 'bookmarks' || target === 'otomasi') {
+        switchTab(target);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-cta-tab], [data-nav-tab]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const target =
+        el.getAttribute('data-cta-tab') || el.getAttribute('data-nav-tab');
+      if (target === 'bookmarks' || target === 'otomasi') {
+        switchTab(target);
+      }
+    });
+  });
+
+  if (window.location.hash === '#otomasi') {
+    switchTab('otomasi');
+  }
+
+  // Render Tag Filters
+  function renderTagFilters(): void {
+    if (!tagFiltersEl) return;
+    const tags = Array.from(new Set(bookmarks.flatMap((item) => item.tags))).sort((a, b) =>
+      a.localeCompare(b)
+    );
+    if (activeTag !== 'ALL' && !tags.includes(activeTag)) {
+      activeTag = 'ALL';
+    }
+
+    const buttons = ['ALL', ...tags].map((tag) => {
+      const isActive = activeTag === tag;
+      const cls = isActive
+        ? 'h-7 rounded-md border border-[#00A6FB]/50 bg-[#0047CC]/20 px-2.5 text-xs font-medium text-[#F8FAFF] transition-colors'
+        : 'h-7 rounded-md border border-[#22252D] bg-[#111215] px-2.5 text-xs font-medium text-[#9BA3B5] transition-colors hover:border-[#2E3340] hover:text-[#F8FAFF]';
+      return `<button type="button" data-tag="${escapeHtml(tag)}" class="${cls}">${
+        tag === 'ALL' ? 'Semua' : escapeHtml(tag)
+      }</button>`;
+    });
+
+    tagFiltersEl.innerHTML = buttons.join('');
+    tagFiltersEl.querySelectorAll('button[data-tag]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTag = btn.getAttribute('data-tag') || 'ALL';
+        renderTagFilters();
+        renderBookmarks();
+      });
+    });
+  }
+
+  // Render Bookmarks
+  function renderBookmarks(): void {
+    if (!bookmarksContainer || !bookmarksEmpty) return;
+
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = bookmarks.filter((item) => {
+      const matchesTag = activeTag === 'ALL' || item.tags.includes(activeTag);
+      if (!matchesTag) return false;
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.url.toLowerCase().includes(q) ||
+        item.note.toLowerCase().includes(q) ||
+        item.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+
+    if (bookmarksCountBadge) {
+      bookmarksCountBadge.textContent = String(filtered.length);
+    }
+
+    bookmarksContainer.className =
+      viewMode === 'grid'
+        ? 'mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'
+        : 'mt-6 flex flex-col gap-3';
+
+    if (filtered.length === 0) {
+      bookmarksContainer.innerHTML = '';
+      bookmarksEmpty.classList.remove('hidden');
+      return;
+    }
+
+    bookmarksEmpty.classList.add('hidden');
+    bookmarksContainer.innerHTML = filtered
+      .map((item) => {
+        const host = getHost(item.url);
+        const faviconUrl =
+          item.favicon ||
+          `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+        const tagsHtml = item.tags
+          .map(
+            (tag) =>
+              `<span class="rounded border border-[#22252D] bg-[#0A0A0A] px-2 py-0.5 text-[11px] font-medium text-[#9BA3B5]">${escapeHtml(tag)}</span>`
+          )
+          .join('');
+
+        const adminControls = currentUser
+          ? `<div class="ml-auto flex items-center gap-1.5">
+              <button type="button" data-edit-id="${escapeHtml(item.id)}" class="rounded border border-[#22252D] px-2 py-0.5 text-[11px] text-[#9BA3B5] transition-colors hover:border-[#00A6FB]/60 hover:text-[#00A6FB]">Edit</button>
+              <button type="button" data-delete-id="${escapeHtml(item.id)}" class="rounded border border-[#22252D] px-2 py-0.5 text-[11px] text-[#9BA3B5] transition-colors hover:border-red-500/50 hover:text-red-400">Hapus</button>
+            </div>`
+          : '';
+
+        if (viewMode === 'list') {
+          return `
+            <article class="group flex flex-col justify-between gap-4 rounded-lg border border-[#22252D] bg-[#111215] px-5 py-4 transition-colors hover:border-[#2E3340] hover:bg-[#14161B] sm:flex-row sm:items-center">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-3">
+                  <img src="${escapeHtml(faviconUrl)}" alt="" width="20" height="20" loading="lazy" class="h-5 w-5 shrink-0 rounded border border-[#22252D] bg-[#0A0A0A] p-0.5 object-contain" />
+                  <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="truncate text-sm font-semibold text-[#F8FAFF] transition-colors group-hover:text-[#00A6FB]">${escapeHtml(item.title)}</a>
+                  <span class="hidden truncate font-mono text-[11px] text-[#697082] sm:inline">${escapeHtml(host)}</span>
+                </div>
+                <p class="mt-2 text-[13px] leading-relaxed text-[#9BA3B5]">${escapeHtml(item.note)}</p>
+              </div>
+              <div class="flex shrink-0 flex-wrap items-center gap-1.5 sm:max-w-xs sm:justify-end">
+                ${tagsHtml}
+                ${adminControls}
+              </div>
+            </article>
+          `;
+        }
+
+        const thumbHtml = item.thumbnail
+          ? `<div class="mb-4 overflow-hidden rounded-md border border-[#22252D] bg-[#0A0A0A]">
+              <img src="${escapeHtml(item.thumbnail)}" alt="Preview ${escapeHtml(item.title)}" loading="lazy" class="h-32 w-full object-cover opacity-90 transition-opacity group-hover:opacity-100" />
+            </div>`
+          : '';
+
+        return `
+          <article class="group flex flex-col justify-between rounded-lg border border-[#22252D] bg-[#111215] p-5 transition-colors hover:border-[#2E3340] hover:bg-[#14161B]">
+            <div>
+              ${thumbHtml}
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <img src="${escapeHtml(faviconUrl)}" alt="" width="24" height="24" loading="lazy" class="h-6 w-6 shrink-0 rounded border border-[#22252D] bg-[#0A0A0A] p-0.5 object-contain" />
+                  <div class="min-w-0">
+                    <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="block truncate text-sm font-semibold text-[#F8FAFF] transition-colors group-hover:text-[#00A6FB]">${escapeHtml(item.title)}</a>
+                    <p class="truncate font-mono text-[11px] text-[#697082]">${escapeHtml(host)}</p>
+                  </div>
+                </div>
+                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="Buka ${escapeHtml(item.title)}" class="mt-0.5 shrink-0 text-[#697082] transition-colors hover:text-[#00A6FB]">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7"></path>
+                    <path d="M7 7h10v10"></path>
+                  </svg>
+                </a>
+              </div>
+              <p class="mt-3.5 text-[13px] leading-relaxed text-[#9BA3B5]">${escapeHtml(item.note)}</p>
+            </div>
+            <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-[#1C1F26] pt-3.5">
+              ${tagsHtml}
+              ${adminControls}
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+
+    bookmarksContainer.querySelectorAll('button[data-edit-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-edit-id');
+        const target = bookmarks.find((b) => b.id === id);
+        if (target) openBookmarkModal(target);
+      });
+    });
+
+    bookmarksContainer.querySelectorAll('button[data-delete-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-delete-id');
+        const target = bookmarks.find((b) => b.id === id);
+        if (!id || !target) return;
+        if (!window.confirm(`Hapus bookmark "${target.title}" dan commit ke GitHub?`)) return;
+
+        try {
+          const res = await fetch(`/api/bookmarks?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+          });
+          const data = (await res.json()) as {
+            ok?: boolean;
+            items?: BookmarkItem[];
+            commitUrl?: string;
+            error?: string;
+          };
+          if (!res.ok || !data.ok) {
+            showStatus(data.error || 'Gagal menghapus bookmark.', true);
+            return;
+          }
+          if (data.items) bookmarks = data.items;
+          renderTagFilters();
+          renderBookmarks();
+          showStatus(`Bookmark "${target.title}" dihapus dari repositori.`, false, data.commitUrl);
+        } catch {
+          showStatus('Gagal menghubungi server saat menghapus bookmark.', true);
+        }
+      });
+    });
+  }
+
+  searchInput?.addEventListener('input', () => {
+    searchQuery = searchInput.value;
+    renderBookmarks();
+  });
+
+  viewGridBtn?.addEventListener('click', () => {
+    viewMode = 'grid';
+    viewGridBtn.className =
+      'inline-flex h-7 w-7 items-center justify-center rounded text-[#F8FAFF] bg-[#1C1F26] transition-colors';
+    if (viewListBtn) {
+      viewListBtn.className =
+        'inline-flex h-7 w-7 items-center justify-center rounded text-[#697082] transition-colors hover:text-[#F8FAFF]';
+    }
+    renderBookmarks();
+  });
+
+  viewListBtn?.addEventListener('click', () => {
+    viewMode = 'list';
+    viewListBtn.className =
+      'inline-flex h-7 w-7 items-center justify-center rounded text-[#F8FAFF] bg-[#1C1F26] transition-colors';
+    if (viewGridBtn) {
+      viewGridBtn.className =
+        'inline-flex h-7 w-7 items-center justify-center rounded text-[#697082] transition-colors hover:text-[#F8FAFF]';
+    }
+    renderBookmarks();
+  });
+
+  // Modal helpers
+  function openBookmarkModal(existing?: BookmarkItem): void {
+    if (!modal || !form || !fieldId || !fieldTitle || !fieldUrl || !fieldTags || !fieldThumbnail || !fieldNote) {
+      return;
+    }
+    modalError?.classList.add('hidden');
+    if (existing) {
+      if (modalTitle) modalTitle.textContent = 'Edit Web Bookmark';
+      fieldId.value = existing.id;
+      fieldTitle.value = existing.title;
+      fieldUrl.value = existing.url;
+      fieldTags.value = existing.tags.join(', ');
+      fieldThumbnail.value = existing.thumbnail || '';
+      fieldNote.value = existing.note;
+    } else {
+      if (modalTitle) modalTitle.textContent = 'Tambah Web Bookmark';
+      form.reset();
+      fieldId.value = '';
+    }
+    modal.showModal();
+  }
+
+  btnOpenAddModal?.addEventListener('click', () => openBookmarkModal());
+  modalCloseBtn?.addEventListener('click', () => modal?.close());
+  modalCancelBtn?.addEventListener('click', () => modal?.close());
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!fieldId || !fieldTitle || !fieldUrl || !fieldTags || !fieldThumbnail || !fieldNote) return;
+
+    const isEdit = Boolean(fieldId.value.trim());
+    const payload = {
+      id: fieldId.value.trim() || undefined,
+      title: fieldTitle.value.trim(),
+      url: fieldUrl.value.trim(),
+      tags: fieldTags.value
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+      thumbnail: fieldThumbnail.value.trim() || undefined,
+      note: fieldNote.value.trim(),
+    };
+
+    if (modalSubmitBtn) {
+      modalSubmitBtn.disabled = true;
+      modalSubmitBtn.textContent = 'Menyimpan ke GitHub...';
+    }
+    modalError?.classList.add('hidden');
+
+    try {
+      const res = await fetch('/api/bookmarks', {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        items?: BookmarkItem[];
+        commitUrl?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        if (modalError) {
+          modalError.textContent = data.error || 'Gagal menyimpan bookmark.';
+          modalError.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (data.items) bookmarks = data.items;
+      modal?.close();
+      renderTagFilters();
+      renderBookmarks();
+      showStatus(
+        isEdit
+          ? `Bookmark "${payload.title}" berhasil diperbarui.`
+          : `Bookmark "${payload.title}" berhasil ditambahkan.`,
+        false,
+        data.commitUrl
+      );
+    } catch {
+      if (modalError) {
+        modalError.textContent = 'Koneksi ke server gagal. Coba lagi.';
+        modalError.classList.remove('hidden');
+      }
+    } finally {
+      if (modalSubmitBtn) {
+        modalSubmitBtn.disabled = false;
+        modalSubmitBtn.textContent = 'Commit ke GitHub';
+      }
+    }
+  });
+
+  // Load Autome Repo
+  function renderAutome(): void {
+    if (!automeContainer || !automeEmpty) return;
+    const q = automeQuery.trim().toLowerCase();
+    const filtered = automeItems.filter((item) => {
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.path.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q)
+      );
+    });
+
+    if (filtered.length === 0) {
+      automeContainer.classList.add('hidden');
+      automeContainer.classList.remove('grid');
+      automeEmpty.classList.remove('hidden');
+      if (automeItems.length > 0 && automeEmptyTitle && automeEmptyDesc) {
+        automeEmptyTitle.textContent = 'Tidak ada item otomasi yang cocok.';
+        automeEmptyDesc.textContent = 'Coba kata kunci pencarian lain.';
+      }
+      return;
+    }
+
+    automeEmpty.classList.add('hidden');
+    automeContainer.classList.remove('hidden');
+    automeContainer.classList.add('grid');
+
+    automeContainer.innerHTML = filtered
+      .map(
+        (item) => `
+        <article class="group flex flex-col justify-between rounded-lg border border-[#22252D] bg-[#111215] p-5 transition-colors hover:border-[#2E3340] hover:bg-[#14161B]">
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="rounded border border-[#22252D] bg-[#0A0A0A] px-2 py-0.5 text-[11px] font-medium text-[#00A6FB]">
+                    ${escapeHtml(item.category)}
+                  </span>
+                  ${
+                    item.status
+                      ? `<span class="text-[11px] text-[#697082]">${escapeHtml(item.status)}</span>`
+                      : ''
+                  }
+                </div>
+                <h3 class="mt-3 truncate text-sm font-semibold text-[#F8FAFF] transition-colors group-hover:text-[#00A6FB]">
+                  <a href="${escapeHtml(item.htmlUrl)}" target="_blank" rel="noopener noreferrer">
+                    ${escapeHtml(item.name)}
+                  </a>
+                </h3>
+                <p class="mt-0.5 truncate font-mono text-[11px] text-[#697082]">/${escapeHtml(item.path)}</p>
+              </div>
+              <a
+                href="${escapeHtml(item.htmlUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Buka ${escapeHtml(item.name)} di GitHub"
+                class="shrink-0 text-[#697082] transition-colors hover:text-[#00A6FB]"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7"></path>
+                  <path d="M7 7h10v10"></path>
+                </svg>
+              </a>
+            </div>
+            <p class="mt-3 text-[13px] leading-relaxed text-[#9BA3B5]">
+              ${escapeHtml(item.description)}
+            </p>
+          </div>
+          <div class="mt-5 flex items-center justify-between border-t border-[#1C1F26] pt-3 text-xs text-[#697082]">
+            <span>${item.fileCount ? `${item.fileCount} berkas` : 'Berkas tunggal'}</span>
+            <a
+              href="${escapeHtml(item.htmlUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-medium text-[#C8D0E0] transition-colors hover:text-[#00A6FB]"
+            >
+              Buka di GitHub &rarr;
+            </a>
+          </div>
+        </article>
+      `
+      )
+      .join('');
+  }
+
+  async function loadAutome(forceRefresh = false): Promise<void> {
+    automeLoaded = true;
+    automeLoading?.classList.remove('hidden');
+    automeContainer?.classList.add('hidden');
+    automeEmpty?.classList.add('hidden');
+
+    try {
+      const res = await fetch(forceRefresh ? '/api/autome?refresh=1' : '/api/autome');
+      const data = (await res.json()) as AutomeResponse;
+
+      if (data.repo && automeRepoLink && automeRepoLabel) {
+        automeRepoLink.href = data.repoUrl || `https://github.com/${data.repo}`;
+        automeRepoLabel.textContent = data.repo;
+        automeRepoLink.classList.remove('hidden');
+        automeRepoLink.classList.add('inline-flex');
+      }
+
+      if (data.repoDescription && automeRepoDesc) {
+        automeRepoDesc.textContent = data.repoDescription;
+      }
+
+      automeItems = data.items || [];
+      if (automeCountBadge) {
+        automeCountBadge.textContent =
+          data.source === 'github' ? String(automeItems.length) : 'autome';
+      }
+
+      automeLoading?.classList.add('hidden');
+
+      if (data.source !== 'github' || automeItems.length === 0) {
+        if (automeEmpty && automeEmptyTitle && automeEmptyDesc) {
+          automeEmptyTitle.textContent =
+            data.source === 'unconfigured'
+              ? 'Repositori autome belum dikonfigurasi'
+              : data.source === 'error'
+                ? 'Gagal memuat repositori autome'
+                : 'Belum ada item otomasi di repositori';
+          automeEmptyDesc.textContent =
+            data.message ||
+            'Pastikan GITHUB_REPO_AUTOME dan GITHUB_TOKEN (read-only) sudah diatur di environment variables.';
+          automeEmpty.classList.remove('hidden');
+        }
+        return;
+      }
+
+      renderAutome();
+    } catch {
+      automeLoading?.classList.add('hidden');
+      if (automeEmpty && automeEmptyTitle && automeEmptyDesc) {
+        automeEmptyTitle.textContent = 'Tidak dapat terhubung ke endpoint /api/autome';
+        automeEmptyDesc.textContent = 'Periksa kembali konfigurasi server atau coba muat ulang.';
+        automeEmpty.classList.remove('hidden');
+      }
+    }
+  }
+
+  automeSearchInput?.addEventListener('input', () => {
+    automeQuery = automeSearchInput.value;
+    renderAutome();
+  });
+
+  automeRefreshBtn?.addEventListener('click', () => {
+    void loadAutome(true);
+  });
+
+  // Hydrate Auth + Live Bookmarks from GitHub
+  async function hydrateSessionAndData(): Promise<void> {
+    try {
+      const [authRes, bmRes] = await Promise.all([
+        fetch('/api/auth/me'),
+        fetch('/api/bookmarks'),
+      ]);
+
+      if (authRes.ok) {
+        const authData = (await authRes.json()) as {
+          authenticated: boolean;
+          user: SessionUser | null;
+        };
+        currentUser = authData.authenticated ? authData.user : null;
+
+        if (currentUser) {
+          adminToolbar?.classList.remove('hidden');
+          adminToolbar?.classList.add('flex');
+          if (adminEmailLabel) adminEmailLabel.textContent = currentUser.email;
+
+          if (headerAuthSlot) {
+            headerAuthSlot.innerHTML = `
+              <a href="/admin" class="inline-flex h-8 items-center gap-2 rounded-md border border-[#22252D] bg-[#111215] px-2.5 text-xs font-medium text-[#F8FAFF] transition-colors hover:border-[#00A6FB]/60">
+                <span class="h-1.5 w-1.5 rounded-full bg-[#00A6FB]"></span>
+                <span class="max-w-[110px] truncate">${escapeHtml(currentUser.name)}</span>
+              </a>
+              <button id="header-logout-btn" type="button" class="inline-flex h-8 items-center rounded-md border border-[#22252D] px-2.5 text-xs text-[#9BA3B5] transition-colors hover:border-[#2E3340] hover:text-[#F8FAFF]">
+                Keluar
+              </button>
+            `;
+            document.getElementById('header-logout-btn')?.addEventListener('click', async () => {
+              await fetch('/api/auth/logout', { method: 'POST' });
+              window.location.reload();
+            });
+          }
+        }
+      }
+
+      if (bmRes.ok) {
+        const bmData = (await bmRes.json()) as { items?: BookmarkItem[] };
+        if (Array.isArray(bmData.items) && bmData.items.length > 0) {
+          bookmarks = bmData.items;
+        }
+      }
+    } catch {
+      // Static fallback stays intact
+    }
+
+    renderTagFilters();
+    renderBookmarks();
+  }
+
+  renderTagFilters();
+  void hydrateSessionAndData();
+</script>

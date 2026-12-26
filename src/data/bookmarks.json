@@ -1,0 +1,50 @@
+[
+  {
+    "id": "linear-app",
+    "title": "Linear",
+    "url": "https://linear.app",
+    "tags": ["SaaS", "Minimal", "Typography"],
+    "note": "Standar emas desain antarmuka SaaS modern: kontras gelap yang tenang, garis border 1px yang tajam, dan mikro-interaksi presisi.",
+    "addedAt": "2026-12-20T08:00:00.000Z"
+  },
+  {
+    "id": "rauno-me",
+    "title": "Rauno Freiberg",
+    "url": "https://rauno.me",
+    "tags": ["Minimal", "Editorial", "Craft"],
+    "note": "Eksplorasi interaction design dan detail antarmuka yang sangat halus tanpa ornamen berlebihan.",
+    "addedAt": "2026-12-19T10:30:00.000Z"
+  },
+  {
+    "id": "stripe-press",
+    "title": "Stripe Press",
+    "url": "https://press.stripe.com",
+    "tags": ["Editorial", "Typography"],
+    "note": "Kombinasi tipografi editorial, ritme spasi yang lega, dan layout web yang terasa seperti objek fisik berkualitas tinggi.",
+    "addedAt": "2026-12-18T14:15:00.000Z"
+  },
+  {
+    "id": "raycast",
+    "title": "Raycast",
+    "url": "https://www.raycast.com",
+    "tags": ["Tool", "SaaS"],
+    "note": "Hierarki informasi sangat jelas untuk produk developer/productivity dengan visual demo yang langsung menjelaskan nilai produk.",
+    "addedAt": "2026-12-17T09:00:00.000Z"
+  },
+  {
+    "id": "emilkowal-ski",
+    "title": "Emil Kowalski",
+    "url": "https://emilkowal.ski",
+    "tags": ["Minimal", "Craft", "Tool"],
+    "note": "Referensi wajib untuk memahami physics animasi web, spring transitions, dan komponen UI yang responsif.",
+    "addedAt": "2026-12-15T16:45:00.000Z"
+  },
+  {
+    "id": "typewolf",
+    "title": "Typewolf",
+    "url": "https://www.typewolf.com",
+    "tags": ["Typography", "Editorial"],
+    "note": "Kurasi pairing huruf dan inspirasi penggunaan tipografi di situs nyata — sangat membantu saat menentukan skala huruf.",
+    "addedAt": "2026-12-14T11:20:00.000Z"
+  }
+]

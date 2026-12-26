@@ -1,0 +1,14 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import PortfolioHero from '@/components/PortfolioHero.astro';
+import WorkspaceTabs from '@/components/WorkspaceTabs.astro';
+import bookmarksData from '@/data/bookmarks.json';
+import type { BookmarkItem } from '@/lib/types';
+
+const initialBookmarks = bookmarksData as BookmarkItem[];
+---
+
+<Layout>
+  <PortfolioHero />
+  <WorkspaceTabs initialBookmarks={initialBookmarks} />
+</Layout>

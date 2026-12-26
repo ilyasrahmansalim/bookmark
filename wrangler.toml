@@ -1,0 +1,9 @@
+name = "ilyasbook"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "./dist"
+
+[vars]
+# Non-secret configuration can be placed here or in Cloudflare Pages dashboard.
+# Keep all secrets (GOOGLE_CLIENT_SECRET, GITHUB_TOKEN, SESSION_SECRET) in
+# Cloudflare Pages Secrets or local .dev.vars — never commit real secrets.
